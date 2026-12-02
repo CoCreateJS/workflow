@@ -62,9 +62,9 @@ function createWorkflowData(payload, workflowName) {
 function createSandbox(payload, workflowDefinition, workflowName, organization_id, host) {
 	const allowOrganizationOverride =
 		!server.manager?.organization_id && organization_id === server.organization_id;
-	const crud = createTenantProxy(server.crud, organization_id, host, allowOrganizationOverride);
+	const db = createTenantProxy({ execute: request => server.db.execute(request) }, organization_id, host, allowOrganizationOverride);
 	const secureSocket = createTenantProxy({ send: payload => server.send(payload) }, organization_id, host);
-	const context = { organization_id, host, crud, socket: secureSocket };
+	const context = { organization_id, host, db, socket: secureSocket };
 	const api = server.api?.send
 		? { send: (request) => server.api.send(request, context) }
 		: undefined;
@@ -72,12 +72,12 @@ function createSandbox(payload, workflowDefinition, workflowName, organization_i
 		async run(request = {}, { throwOnError = true } = {}) {
 			const child = { ...request, organization_id, host };
 			// Nested work returns to its caller without inheriting client reply destinations.
-			for (const field of ["socketId", "clientId", "uuid", "frameId", "replyOrganizationId",
+			for (const field of ["socketId", "clientId", "uuid", "frameId",
 				"broadcast", "broadcastClient", "broadcastSender", "subscription", "subscriptionKeys",
 				"server", "worker", "cluster", "primary", "serverId", "workerId", "clusterId", "response"]) {
 				delete child[field];
 			}
-			const result = await execute(child);
+			const result = await executeWorkflow(child);
 			if (throwOnError && result.error?.length) {
 				throw Object.assign(new Error('Child workflow failed.'), { errors: result.error });
 			}
@@ -96,7 +96,7 @@ function createSandbox(payload, workflowDefinition, workflowName, organization_i
 		event: payload.event,
 		workflow: workflowDefinition,
 		actions: Array.isArray(workflowDefinition.actions) ? [] : {},
-		crud,
+		crud: { send: db.execute },
 		socket: secureSocket,
 		api,
 		workflows,
@@ -140,13 +140,13 @@ async function executeWorkflowActions(actions, sandbox) {
  * Errors are appended to the payload's error array.
  *
  * Invocation shape: { method: "workflow.<name>", <name>: [ ...inputs ] | data, organization_id, host }
- * Workflow record shape: { _id, name, enabled, actions }
+ * Workflow record shape: { uuid, name, enabled, actions }
  * @private
  * @environment server
  */
-async function execute(payload = {}) {
+async function executeWorkflow(payload = {}) {
 	try {
-		if (!server?.crud?.send) {
+		if (!server?.db?.execute) {
 			throw new Error("CoCreate Workflow has not been initialized with a server.");
 		}
 
@@ -175,7 +175,7 @@ async function execute(payload = {}) {
 			limit: 2
 		};
 
-		const response = await server.crud.send(workflowQuery);
+		const response = await server.db.execute(workflowQuery);
 
 		const workflowDefinitions = Array.isArray(response?.object)
 			? response.object
@@ -205,13 +205,14 @@ async function execute(payload = {}) {
 }
 
 /**
- * Execute a workflow transport invocation and send its single final response.
+ * Execute a workflow and send its single final response unless send is disabled.
  * Nested workflows execute internally; they do not send intermediate responses.
  * @public
  * @environment server
  */
-async function run(payload = {}) {
-	await execute(payload);
+async function execute(payload = {}, { send = true } = {}) {
+	await executeWorkflow(payload);
+	if (!send) return payload;
 	try {
 		Promise.resolve(server.send(payload)).then(response => {
 			if (response?.error && response.error !== payload.error) errorHandler(payload, response.error);
@@ -224,30 +225,25 @@ async function run(payload = {}) {
 	return payload;
 }
 
-/** Execute a workflow internally and return its payload without server.send. */
-async function executeInternal(payload = {}) {
-	return execute(payload);
-}
-
-const API = { run, execute: executeInternal };
+const API = { execute };
 
 /**
- * Binds server services and returns the workflow handler for registration on the workflow socket event.
+ * Binds server services and returns the workflow execution API.
  *
  * @public
  * @environment server
  */
 async function init(Server) {
-	if (!Server?.crud?.send) {
-		throw new Error("CoCreate Workflow requires Server.crud.send.");
+	if (!Server?.db?.execute) {
+		throw new Error("CoCreate Workflow requires Server.db.execute.");
 	}
 	server = Server;
 	return API;
 }
 
-const Workflow = { init, run, execute: executeInternal };
+const Workflow = { init, execute };
 
-export { init, run, executeInternal as execute };
+export { init, execute };
 export default Workflow;
 
 /**

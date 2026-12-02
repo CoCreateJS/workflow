@@ -14,9 +14,9 @@ test('later steps can update and return an earlier named result', async () => {
     };
     const service = await init({
         send: payload => payload,
-        crud: { send: async () => ({ object: [definition] }) }
+        db: { execute: async () => ({ object: [definition] }) }
     });
-    const result = await service.run({
+    const result = await service.execute({
         method: 'workflow.cluster-config', organization_id: 'platform', host: 'platform.test',
         data: { name: 'Production' }
     });

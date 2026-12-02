@@ -43,9 +43,8 @@ workflow; its same-named top-level property contains the input objects:
 ```js
 import Workflow from "@cocreate/workflow";
 
-const workflow = await Workflow.init(Server);
-Server.socket.on("workflow", workflow.run);
-const result = await workflow.run({
+Server.workflow = await Workflow.init(Server);
+const result = await Server.workflow.execute({
   method: "workflow.notify-users",
   organization_id,
   host,
@@ -186,7 +185,7 @@ See [`demo/workflow.json`](demo/workflow.json) and the [documentation](docs/inde
 
 ## HTTP entrance
 
-Inbound workflow payloads use the central Cluster HTTP transport, which resolves organization scope and authorizes before calling `server.workflow.run`. Invoke a workflow with a payload such as `{ "method": "workflow.example", "example": [{ "input": "value" }] }`.
+Inbound workflow payloads use the central Cluster HTTP transport, which resolves organization scope and authorizes before calling `server.workflow.execute`. Invoke a workflow with a payload such as `{ "method": "workflow.example", "example": [{ "input": "value" }] }`.
 
 `run()` remains the execution API used by server calls and socket dispatch, where socket authorization already occurs. Nested workflows retain their existing scoped execution.
 
@@ -195,4 +194,6 @@ its organization and authenticated user match the invocation. It does not expose
 socket object and is absent when the originating connection is unavailable locally.
 Onboarding can use its coordinates, falling back to the user's stored location.
 
-Workflow execution uses `server.workflow.run(payload)`. Execution and response-delivery errors append to the payload's `error` array without replacing earlier entries or writing API failures to the console.
+Workflow execution uses `server.workflow.execute(payload)`. Execution and response-delivery errors append to the payload's `error` array without replacing earlier entries or writing API failures to the console.
+
+Call `server.workflow.execute(payload, { send: false })` when the caller needs the result internally and will handle its own response.
