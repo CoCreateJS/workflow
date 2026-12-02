@@ -18,7 +18,7 @@ function errorHandler(data, error) {
     return data;
 }
 
-function createTenantProxy(target, organization_id, host, allowOrganizationOverride = false) {
+function createTenantProxy(target, organizationId, host, allowOrganizationOverride = false) {
 	if (!target) return undefined;
 
 	return new Proxy(target, {
@@ -28,10 +28,10 @@ function createTenantProxy(target, organization_id, host, allowOrganizationOverr
 
 			return function (...args) {
 				if (args.length === 0) {
-					args.push({ organization_id, host });
+					args.push({ organizationId, host });
 				} else if (typeof args[0] === "object" && args[0] !== null) {
-					if (!allowOrganizationOverride || !args[0].organization_id) {
-						args[0].organization_id = organization_id;
+					if (!allowOrganizationOverride || !args[0].organizationId) {
+						args[0].organizationId = organizationId;
 					}
 					args[0].host = allowOrganizationOverride ? (args[0].host || host) : host;
 				}
@@ -59,18 +59,18 @@ function createWorkflowData(payload, workflowName) {
 	});
 }
 
-function createSandbox(payload, workflowDefinition, workflowName, organization_id, host) {
+function createSandbox(payload, workflowDefinition, workflowName, organizationId, host) {
 	const allowOrganizationOverride =
-		!server.manager?.organization_id && organization_id === server.organization_id;
-	const db = createTenantProxy({ execute: request => server.db.execute(request) }, organization_id, host, allowOrganizationOverride);
-	const secureSocket = createTenantProxy({ send: payload => server.send(payload) }, organization_id, host);
-	const context = { organization_id, host, db, socket: secureSocket };
+		!server.manager?.organizationId && organizationId === server.organizationId;
+	const db = createTenantProxy({ execute: request => server.db.execute(request) }, organizationId, host, allowOrganizationOverride);
+	const secureSocket = createTenantProxy({ send: payload => server.send(payload) }, organizationId, host);
+	const context = { organizationId, host, db, socket: secureSocket };
 	const api = server.api?.send
 		? { send: (request) => server.api.send(request, context) }
 		: undefined;
 	const workflows = {
 		async run(request = {}, { throwOnError = true } = {}) {
-			const child = { ...request, organization_id, host };
+			const child = { ...request, organizationId, host };
 			// Nested work returns to its caller without inheriting client reply destinations.
 			for (const field of ["socketId", "clientId", "uuid", "frameId",
 				"broadcast", "broadcastClient", "broadcastSender", "subscription", "subscriptionKeys",
@@ -86,7 +86,7 @@ function createSandbox(payload, workflowDefinition, workflowName, organization_i
 	};
 
 	const origin = server.socket?.sockets?.get(payload.socketId);
-	const clientInfo = origin?.organization_id === organization_id && origin?.user_id === payload.user_id
+	const clientInfo = origin?.organizationId === organizationId && origin?.userId === payload.userId
 		? structuredClone(origin.clientInfo) : undefined;
 
 	const sandbox = {
@@ -102,7 +102,7 @@ function createSandbox(payload, workflowDefinition, workflowName, organization_i
 		workflows,
 		fetch: (...args) => globalThis.fetch(...args),
 		URL: globalThis.URL,
-		organization_id,
+		organizationId,
 		host
 	};
 
@@ -139,7 +139,7 @@ async function executeWorkflowActions(actions, sandbox) {
  * back to the same invocation payload.
  * Errors are appended to the payload's error array.
  *
- * Invocation shape: { method: "workflow.<name>", <name>: [ ...inputs ] | data, organization_id, host }
+ * Invocation shape: { method: "workflow.<name>", <name>: [ ...inputs ] | data, organizationId, host }
  * Workflow record shape: { uuid, name, enabled, actions }
  * @private
  * @environment server
@@ -158,16 +158,16 @@ async function executeWorkflow(payload = {}) {
 			throw new Error("A workflow name is required in method workflow.<name>.");
 		}
 
-		const organization_id = payload.organization_id;
+		const organizationId = payload.organizationId;
 		const host = payload.host;
-		if (!organization_id || !host) {
-			throw new Error("organization_id and host are required to run a workflow.");
+		if (!organizationId || !host) {
+			throw new Error("organizationId and host are required to run a workflow.");
 		}
 
 		const workflowQuery = {
 			method: "db.object.read",
 			array: "workflows",
-			organization_id,
+			organizationId,
 			host
 		};
 		workflowQuery.filter = {
@@ -195,7 +195,7 @@ async function executeWorkflow(payload = {}) {
 			throw new Error(`Workflow '${workflowName}' has no actions object.`);
 		}
 
-		const sandbox = createSandbox(payload, workflowDefinition, workflowName, organization_id, host);
+		const sandbox = createSandbox(payload, workflowDefinition, workflowName, organizationId, host);
 		await executeWorkflowActions(workflowDefinition.actions, sandbox);
 	} catch (error) {
 		errorHandler(payload, error);

@@ -12,7 +12,7 @@ async function initialize(child) {
                 vm: {
                     '$workflows.run': {
                         method: 'workflow.createVM',
-                        organization_id: 'tenant',
+                        organizationId: 'tenant',
                         host: 'tenant.test',
                         socket: { purpose: 'child payload' }, socketId: 'unwanted-destination', uuid: 'unwanted-correlation', broadcast: true,
                         createVM: [{ cluster_id: '$payload.orgConnected.0.cluster_id' }]
@@ -47,7 +47,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
         actions: {
             servers: { '$crud.send': {
                 method: 'db.object.read', array: 'servers',
-                organization_id: 'tenant', host: 'tenant.test',
+                organizationId: 'tenant', host: 'tenant.test',
                 filter: { query: { cluster_id: '$payload.createVM.0.cluster_id' } }
             } },
             '$data.createVM.0.server': '$actions.servers.object.0'
@@ -55,9 +55,9 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
     });
     const envelope = {
         method: 'workflow.orgConnected',
-        organization_id: 'platform', host: 'platform.test',
+        organizationId: 'platform', host: 'platform.test',
         socketId: 'requesting-socket', clientId: 'requesting-client', uuid: 'outer-request',
-        socket: { organization_id: 'untrusted-org', host: 'untrusted.test' },
+        socket: { organizationId: 'untrusted-org', host: 'untrusted.test' },
         orgConnected: [{ cluster_id: 'cluster-1' }]
     };
     const response = await Workflow.execute(envelope);
@@ -67,7 +67,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
     assert.equal(response.orgConnected[0].finished, true);
     assert.equal(requests.length, 3);
     for (const request of requests) {
-        assert.equal(request.organization_id, 'platform');
+        assert.equal(request.organizationId, 'platform');
         assert.equal(request.host, 'platform.test');
     }
     assert.equal(sent.length, 1);
@@ -78,7 +78,7 @@ test('a child error stops the parent before its remaining actions', async () => 
     const { sent } = await initialize({ name: 'createVM', enabled: false, actions: {} });
     const response = await Workflow.execute({
         method: 'workflow.orgConnected',
-        organization_id: 'platform', host: 'platform.test',
+        organizationId: 'platform', host: 'platform.test',
         orgConnected: [{ cluster_id: 'cluster-1' }]
     });
     assert.match(response.error[0], /createVM.*disabled/);
@@ -91,7 +91,7 @@ test('child errors accumulate on the original parent payload and preserve earlie
     await initialize({ name: 'createVM', enabled: false, actions: {} });
     const error = ['earlier parent failure'];
     const response = await Workflow.execute({
-        method: 'workflow.orgConnected', organization_id: 'platform', host: 'platform.test',
+        method: 'workflow.orgConnected', organizationId: 'platform', host: 'platform.test',
         orgConnected: [{ cluster_id: 'cluster-1' }], error
     });
     assert.strictEqual(response.error, error);

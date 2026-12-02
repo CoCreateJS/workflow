@@ -46,7 +46,7 @@ import Workflow from "@cocreate/workflow";
 Server.workflow = await Workflow.init(Server);
 const result = await Server.workflow.execute({
   method: "workflow.notify-users",
-  organization_id,
+  organizationId,
   host,
   "notify-users": [{ userId: "user-record-id" }]
 });

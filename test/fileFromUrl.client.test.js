@@ -41,7 +41,7 @@ test('generic workflow form maps URL input to a CoCreate File result controller'
         Socket: { send: async request => {
             assert.equal(request.method, 'workflow.fileFromUrl');
             assert.deepEqual(JSON.parse(JSON.stringify(request.fileFromUrl)), [{ src: 'https://example.test/image.png' }]);
-            return Workflow.execute({ ...request, organization_id: 'org', host: 'example.test' });
+            return Workflow.execute({ ...request, organizationId: 'org', host: 'example.test' });
         } }
     });
     await runWorkflow('fileFromUrl', { element: button, end: value => { ended = value; }, abort: error => assert.fail(JSON.stringify(error)) });
