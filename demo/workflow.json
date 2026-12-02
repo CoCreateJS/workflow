@@ -6,7 +6,7 @@
   "actions": {
     "lookup": {
       "$crud.send": {
-        "method": "object.read",
+        "method": "db.object.read",
         "array": "$payload.unique.0.array",
         "filter": {
           "query": {

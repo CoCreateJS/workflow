@@ -46,7 +46,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
         name: 'createVM',
         actions: {
             servers: { '$crud.send': {
-                method: 'object.read', array: 'servers',
+                method: 'db.object.read', array: 'servers',
                 organization_id: 'tenant', host: 'tenant.test',
                 filter: { query: { cluster_id: '$payload.createVM.0.cluster_id' } }
             } },

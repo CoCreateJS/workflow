@@ -9,7 +9,7 @@ async function setup() {
     const sent = [];
     const requests = [];
     await Workflow.init({
-        db: { execute: async request => { requests.push(request); return { object: [request.method === "object.read" ? structuredClone(definition) : request.object] }; } },
+        db: { execute: async request => { requests.push(request); return { object: [request.method === "db.object.read" ? structuredClone(definition) : request.object] }; } },
         send: async envelope => { sent.push(envelope); return envelope; },
         socket: { send() { assert.fail("Workflow must use server.send"); } }
     });
@@ -38,7 +38,7 @@ test('URL workflow preserves bytes, metadata, tenant scope, and the original env
     assert.equal(requests[0].organization_id, 'org');
     assert.equal(requests[0].host, 'example.test');
     assert.equal(requests[0].filter.query.name, 'fileFromUrl');
-    assert.equal(requests[1].method, 'object.update');
+    assert.equal(requests[1].method, 'db.object.update');
     assert.equal(requests[1].array, 'files');
     assert.equal(requests[1].upsert, true);
     assert.equal(requests[1].object, file);
@@ -89,7 +89,7 @@ test('URL workflow validates its URL before fetching', async t => {
 
  test('URL workflow reports failed persistence instead of returning an unsaved success', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response('file'));
-    await Workflow.init({ send: async data => data, db: { execute: async request => request.method === 'object.read'
+    await Workflow.init({ send: async data => data, db: { execute: async request => request.method === 'db.object.read'
         ? { object: [structuredClone(definition)] } : { error: ['Save failed'] } } });
     const response = await Workflow.execute({ method: 'workflow.fileFromUrl', organization_id: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/a.txt' }] });
     assert.deepEqual(response.error, ['Could not save imported file to files.']);
@@ -97,7 +97,7 @@ test('URL workflow validates its URL before fetching', async t => {
 
 test('URL workflow returns the persisted record when an upsert also echoes the input', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response('file'));
-    await Workflow.init({ send: async data => data, db: { execute: async request => request.method === 'object.read'
+    await Workflow.init({ send: async data => data, db: { execute: async request => request.method === 'db.object.read'
         ? { object: [structuredClone(definition)] }
         : { object: [request.object, { ...request.object, _id: 'stored-id' }] } } });
     const response = await Workflow.execute({ method: 'workflow.fileFromUrl', organization_id: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/a.txt', headers: { 'cache-control': 'private' } }] });

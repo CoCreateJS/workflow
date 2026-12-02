@@ -165,7 +165,7 @@ async function executeWorkflow(payload = {}) {
 		}
 
 		const workflowQuery = {
-			method: "object.read",
+			method: "db.object.read",
 			array: "workflows",
 			organization_id,
 			host

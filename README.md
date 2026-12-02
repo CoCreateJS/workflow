@@ -16,7 +16,7 @@ Store records in the `workflows` array:
   "actions": {
     "recipients": {
       "$crud.send": {
-        "method": "object.read",
+        "method": "db.object.read",
         "array": "users",
         "filter": {
           "query": { "_id": "$payload.notify-users.0.userId" },
