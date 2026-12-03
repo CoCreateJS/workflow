@@ -135,12 +135,12 @@ async function executeWorkflowActions(actions, sandbox) {
 }
 
 /**
- * Loads a workflow record by the workflow name in the method or by ID,
- * evaluates its AST actions and output mapping, and writes the evaluated data
+ * Loads a workflow record by the workflow name in the execute path,
+ * evaluates it through CoCreate Evaluate, and writes evaluated data
  * back to the same invocation payload.
  * Errors are appended to the payload's error array.
  *
- * Invocation shape: { method: "workflow.<name>", <name>: [ ...inputs ] | data, organizationId, host }
+ * Invocation shape: { execute: "workflow.<name>", workflow: [ ...inputs ] | data, organizationId, host }
  * Workflow record shape: { uuid, name, enabled, actions }
  * @private
  * @environment server
@@ -156,7 +156,7 @@ async function executeWorkflow(payload = {}) {
 			? methodParts.slice(1).join(".")
 			: "";
 		if (!workflowName) {
-			throw new Error("A workflow name is required in method workflow.<name>.");
+			throw new Error("A workflow name is required in execute workflow.<name>.");
 		}
 
 		const organizationId = payload.organizationId;
@@ -166,7 +166,7 @@ async function executeWorkflow(payload = {}) {
 		}
 
 		const workflowQuery = {
-			method: "db.object.read",
+			execute: "db.object.read",
 			array: "workflows",
 			organizationId,
 			host

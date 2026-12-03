@@ -6,8 +6,8 @@
   "actions": {
     "lookup": {
       "$crud.send": {
-        "method": "db.object.read",
-        "array": "$payload.unique.0.array",
+        "execute": "db.object.read",
+        "array": "$data.0.array",
         "filter": {
           "query": {
             "{{ $payload.unique.0.key }}": "$payload.unique.0.value"

@@ -17,7 +17,7 @@ test('later steps can update and return an earlier named result', async () => {
         db: { execute: async () => ({ object: [definition] }) }
     });
     const result = await service.execute({
-        method: 'workflow.cluster-config', organizationId: 'platform', host: 'platform.test',
+        execute: 'workflow.cluster-config', organizationId: 'platform', host: 'platform.test',
         data: { name: 'Production' }
     });
     assert.equal(result.error, undefined);

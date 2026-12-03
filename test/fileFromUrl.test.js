@@ -9,7 +9,7 @@ async function setup() {
     const sent = [];
     const requests = [];
     await Workflow.init({
-        db: { execute: async request => { requests.push(request); return { object: [request.method === "db.object.read" ? structuredClone(definition) : request.object] }; } },
+        db: { execute: async request => { requests.push(request); return { object: [request.execute === "db.object.read" ? structuredClone(definition) : request.object] }; } },
         send: async envelope => { sent.push(envelope); return envelope; },
         socket: { send() { assert.fail("Workflow must use server.send"); } }
     });
@@ -24,7 +24,7 @@ test('URL workflow preserves bytes, metadata, tenant scope, and the original env
     });
     const { sent, requests } = await setup();
     const file = { src: 'https://example.test/photo.png', name: 'custom.png', path: '/images', custom: 'preserved' };
-    const envelope = { method: 'workflow.fileFromUrl', uuid: 'request-1', fileFromUrl: [file], organizationId: 'org', host: 'example.test', socket: { purpose: 'ordinary payload' } };
+    const envelope = { execute: 'workflow.fileFromUrl', uuid: 'request-1', workflow: [file], organizationId: 'org', host: 'example.test', socket: { purpose: 'ordinary payload' } };
     const result = await Workflow.execute(envelope);
     assert.equal(result, envelope);
     assert.equal(sent[0], envelope);
@@ -38,7 +38,7 @@ test('URL workflow preserves bytes, metadata, tenant scope, and the original env
     assert.equal(requests[0].organizationId, 'org');
     assert.equal(requests[0].host, 'example.test');
     assert.equal(requests[0].filter.query.name, 'fileFromUrl');
-    assert.equal(requests[1].method, 'db.object.update');
+    assert.equal(requests[1].execute, 'db.object.update');
     assert.equal(requests[1].array, 'files');
     assert.equal(requests[1].upsert, true);
     assert.equal(requests[1].object, file);
@@ -52,26 +52,26 @@ test('URL workflow preserves bytes, metadata, tenant scope, and the original env
 test('URL workflow derives missing name, MIME type, and path without a second payload', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response(Uint8Array.of(0, 255)));
     await setup();
-    const response = await Workflow.execute({ method: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/image.PNG?download=1' }] });
-    assert.deepEqual(response.fileFromUrl, { src: 'AP8=', name: 'image.PNG', size: 2, 'content-type': 'image/png', directory: '/', path: '/', pathname: '/image.PNG', host: 'example.test', headers: { 'cache-control': 'public, max-age=3600' } });
+    const response = await Workflow.execute({ execute: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', workflow: [{ src: 'https://example.test/image.PNG?download=1' }] });
+    assert.deepEqual(response.data, { src: 'AP8=', name: 'image.PNG', size: 2, 'content-type': 'image/png', directory: '/', path: '/', pathname: '/image.PNG', host: 'example.test', headers: { 'cache-control': 'public, max-age=3600' } });
     assert.equal(response.error, undefined);
 });
 
 test('URL workflow keeps empty files and applies a filename fallback', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array()));
     await setup();
-    const response = await Workflow.execute({ method: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/' }] });
-    assert.equal(response.fileFromUrl.name, 'downloaded_file');
-    assert.equal(response.fileFromUrl.src, '');
-    assert.equal(response.fileFromUrl.size, 0);
-    assert.equal(response.fileFromUrl.pathname, '/downloaded_file');
+    const response = await Workflow.execute({ execute: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', workflow: [{ src: 'https://example.test/' }] });
+    assert.equal(response.data.name, 'downloaded_file');
+    assert.equal(response.data.src, '');
+    assert.equal(response.data.size, 0);
+    assert.equal(response.data.pathname, '/downloaded_file');
 });
 
 test('URL workflow sends HTTP failures on the same envelope without replacing input', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response('Missing', { status: 404, statusText: 'Not Found' }));
     const { sent } = await setup();
     const input = [{ src: 'https://example.test/missing.png' }];
-    const envelope = { method: 'workflow.fileFromUrl', fileFromUrl: input, organizationId: 'org', host: 'example.test', socket: { purpose: 'ordinary payload' } };
+    const envelope = { execute: 'workflow.fileFromUrl', workflow: input, organizationId: 'org', host: 'example.test', socket: { purpose: 'ordinary payload' } };
     await Workflow.execute(envelope);
     assert.deepEqual(envelope.error, ['Failed to fetch file: Not Found']);
     assert.equal(envelope.fileFromUrl, input);
@@ -82,26 +82,26 @@ test('URL workflow sends HTTP failures on the same envelope without replacing in
 test('URL workflow validates its URL before fetching', async t => {
     const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Must not fetch'); });
     await setup();
-    const response = await Workflow.execute({ method: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', fileFromUrl: [{ src: 'invalid' }] });
+    const response = await Workflow.execute({ execute: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', workflow: [{ src: 'invalid' }] });
     assert.match(response.error[0], /Invalid URL/);
     assert.equal(fetch.mock.callCount(), 0);
 });
 
  test('URL workflow reports failed persistence instead of returning an unsaved success', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response('file'));
-    await Workflow.init({ send: async data => data, db: { execute: async request => request.method === 'db.object.read'
+    await Workflow.init({ send: async data => data, db: { execute: async request => request.execute === 'db.object.read'
         ? { object: [structuredClone(definition)] } : { error: ['Save failed'] } } });
-    const response = await Workflow.execute({ method: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/a.txt' }] });
+    const response = await Workflow.execute({ execute: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', workflow: [{ src: 'https://example.test/a.txt' }] });
     assert.deepEqual(response.error, ['Could not save imported file to files.']);
 });
 
 test('URL workflow returns the persisted record when an upsert also echoes the input', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response('file'));
-    await Workflow.init({ send: async data => data, db: { execute: async request => request.method === 'db.object.read'
+    await Workflow.init({ send: async data => data, db: { execute: async request => request.execute === 'db.object.read'
         ? { object: [structuredClone(definition)] }
         : { object: [request.object, { ...request.object, _id: 'stored-id' }] } } });
-    const response = await Workflow.execute({ method: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/a.txt', headers: { 'cache-control': 'private' } }] });
-    assert.equal(response.fileFromUrl._id, 'stored-id');
-    assert.equal(response.fileFromUrl.headers['cache-control'], 'private');
+    const response = await Workflow.execute({ execute: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', workflow: [{ src: 'https://example.test/a.txt', headers: { 'cache-control': 'private' } }] });
+    assert.equal(response.data._id, 'stored-id');
+    assert.equal(response.data.headers['cache-control'], 'private');
     assert.equal(response.error, undefined);
 });

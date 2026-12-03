@@ -11,7 +11,7 @@ async function initialize(child) {
             actions: {
                 vm: {
                     '$workflow.execute': {
-                        method: 'workflow.createVM',
+                        execute: 'workflow.createVM',
                         organizationId: 'tenant',
                         host: 'tenant.test',
                         socket: { purpose: 'child payload' }, socketId: 'unwanted-destination', uuid: 'unwanted-correlation', broadcast: true,
@@ -46,7 +46,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
         name: 'createVM',
         actions: {
             servers: { '$crud.send': {
-                method: 'db.object.read', array: 'servers',
+                execute: 'db.object.read', array: 'servers',
                 organizationId: 'tenant', host: 'tenant.test',
                 filter: { query: { cluster_id: '$payload.createVM.0.cluster_id' } }
             } },
@@ -54,7 +54,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
         }
     });
     const envelope = {
-        method: 'workflow.orgConnected',
+        execute: 'workflow.orgConnected',
         organizationId: 'platform', host: 'platform.test',
         socketId: 'requesting-socket', clientId: 'requesting-client', uuid: 'outer-request',
         socket: { organizationId: 'untrusted-org', host: 'untrusted.test' },
@@ -77,7 +77,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
 test('a child error stops the parent before its remaining actions', async () => {
     const { sent } = await initialize({ name: 'createVM', enabled: false, actions: {} });
     const response = await Workflow.execute({
-        method: 'workflow.orgConnected',
+        execute: 'workflow.orgConnected',
         organizationId: 'platform', host: 'platform.test',
         orgConnected: [{ cluster_id: 'cluster-1' }]
     });
@@ -91,8 +91,8 @@ test('child errors accumulate on the original parent payload and preserve earlie
     await initialize({ name: 'createVM', enabled: false, actions: {} });
     const error = ['earlier parent failure'];
     const response = await Workflow.execute({
-        method: 'workflow.orgConnected', organizationId: 'platform', host: 'platform.test',
-        orgConnected: [{ cluster_id: 'cluster-1' }], error
+        execute: 'workflow.orgConnected', organizationId: 'platform', host: 'platform.test',
+        workflow: [{ cluster_id: 'cluster-1' }], error
     });
     assert.strictEqual(response.error, error);
     assert.equal(response.error.length, 2);

@@ -115,7 +115,7 @@
     },
     "save": {
       "$crud.send": {
-        "method": "db.object.update",
+        "execute": "db.object.update",
         "array": "files",
         "filter": {
           "query": {

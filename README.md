@@ -1,7 +1,7 @@
 # CoCreate Workflow
 
 Server-side execution of organization-scoped workflow records with CoCreate Evaluate's AST format.
-Workflow records are selected by their name in the socket method and are independent of API provider records.
+Workflow records are selected by their name in the socket execute operation and are independent of API provider records.
 
 ## Workflow record
 
@@ -16,7 +16,7 @@ Store records in the `workflows` array:
   "actions": {
     "recipients": {
       "$crud.send": {
-        "method": "db.object.read",
+        "execute": "db.object.read",
         "array": "users",
         "filter": {
           "query": { "_id": "$payload.notify-users.0.userId" },
@@ -37,7 +37,7 @@ to the client. There is no separate `data` mapping or output merge.
 
 ## Run a workflow
 
-Initialize the module with the CoCreate server. The method identifies the
+Initialize the module with the CoCreate server. The execute field identifies the
 workflow; its same-named top-level property contains the input objects:
 
 ```js
@@ -45,7 +45,7 @@ import Workflow from "@cocreate/workflow";
 
 Server.workflow = await Workflow.init(Server);
 const result = await Server.workflow.execute({
-  method: "workflow.notify-users",
+  execute: "workflow.notify-users",
   organizationId,
   host,
   "notify-users": [{ userId: "user-record-id" }]
@@ -68,8 +68,8 @@ Workflow actions can await another server-defined workflow using `$workflow.exec
 {
   "vm": {
     "$workflow.execute": {
-      "method": "workflow.createVM",
-      "createVM": [{ "cluster_id": "$payload.orgConnected.0.cluster_id" }]
+      "execute": "workflow.createVM",
+      "data": { "cluster_id": "$data.0.cluster_id" }
     }
   },
   "$data.orgConnected.0.server": "$actions.vm.createVM.0.server"
@@ -127,8 +127,8 @@ and cache/access policy and links to the saved pathname. The current host is use
 unless explicitly supplied; files default to public caching when headers are omitted.
 Importing the same host and pathname updates the existing record.
 
-The wire format is `{ method: "workflow.fileFromUrl", fileFromUrl: [{ src: url }] }`.
-The result replaces `fileFromUrl` with the file object containing `src` (raw
+The wire format is `{ execute: "workflow.fileFromUrl", workflow: [{ src: url }] }`.
+The result is the file object in `response.data`, containing `src` (raw
 Base64), `name`, `size`, `content-type`, `directory`, `path`, and `pathname`.
 The saved record also includes its database ID and host. Existing metadata is retained. Failures use the workflow envelope's `error` array.
 Save the workflow record in the target organization and restart the server after
@@ -137,8 +137,8 @@ AST globals.
 
 ## Client workflow binding
 
-Socket messages use `method: "workflow.<name>"` with the input under the same
-top-level name, such as `{ method: "workflow.unique", unique: [...] }`. The
+Socket messages use `execute: "workflow.<name>"` and put the input under
+`workflow`, such as `{ execute: "workflow.unique", workflow: [...] }`. The
 server registers the handler returned by `init()` on the `workflow` socket
 event. It executes the selected workflow on the same envelope and sends it
 back. Inputs are read from `$payload.<name>`. Since `$data` points to that same
@@ -148,7 +148,7 @@ against the triggering element; scalar and data-object results are returned as
 values.
 
 The `workflow` attribute declares one or more workflow names on a form scope.
-It registers those names as Actions and initializes the workflow method on the
+It registers those names as Actions and initializes the workflow execute operation on the
 form and descendant elements with an `input` AST. Workflow does not install
 native event listeners. Forms remain action-driven and collect `{name}-key`
 fields.
@@ -187,7 +187,7 @@ See [`demo/workflow.json`](demo/workflow.json) and the [documentation](docs/inde
 
 ## HTTP entrance
 
-Inbound workflow payloads use the central Cluster HTTP transport, which resolves organization scope and authorizes before calling `server.workflow.execute`. Invoke a workflow with a payload such as `{ "method": "workflow.example", "example": [{ "input": "value" }] }`.
+Inbound workflow payloads use the central Cluster HTTP transport, which resolves organization scope and authorizes before calling `server.workflow.execute`. Invoke a workflow with a payload such as `{ "execute": "workflow.example", "workflow": [{ "input": "value" }] }`.
 
 `execute()` is the Workflow service entry point and the nested-workflow method. Workflow actions can compose server-defined workflows through `$workflow.execute`; the input data remains data and is not evaluated as a workflow definition.
 

@@ -48,7 +48,7 @@ test("workflow socket handler runs AST with workflow data at the named top-level
 	const { server, sent, crudRequests } = createServer([]);
 	await initializeWorkflow(server);
 	const envelope = {
-		method: "workflow.unique",
+		execute: "workflow.unique",
 		uuid: "request-1",
 		organizationId: "org-1", host: "example.test",
 		socket: { purpose: "ordinary payload" },
@@ -75,12 +75,12 @@ test('workflow socket operators use server.send with top-level scope and preserv
     const sent = [];
     await Workflow.init({
         db: { execute: async () => ({ object: [{ name: 'notify', actions: {
-            '$socket.send': { method: 'notification', organizationId: 'forged', host: 'forged.test', socket: { purpose: 'application data' } }
+            '$socket.send': { execute: 'notification', organizationId: 'forged', host: 'forged.test', socket: { purpose: 'application data' } }
         } }] }) },
         send: data => { sent.push(data); return { unrelated: 'transport result' }; },
         socket: { send() { assert.fail('Workflow must use server.send'); } }
     });
-    const envelope = { method: 'workflow.notify', organizationId: 'org', host: 'example.test', socket: { purpose: 'input data' } };
+    const envelope = { execute: 'workflow.notify', organizationId: 'org', host: 'example.test', socket: { purpose: 'input data' } };
     assert.equal(await Workflow.execute(envelope), envelope);
     assert.equal(envelope.error, undefined);
     assert.equal(sent[0].organizationId, 'org');
@@ -95,7 +95,7 @@ test('workflow scope is never inferred from an ordinary socket payload field', a
         db: { execute() { assert.fail('Missing top-level scope must stop before lookup'); } },
         send: data => sent.push(data)
     });
-    const envelope = { method: 'workflow.notify', socket: { organizationId: 'org', host: 'example.test' } };
+    const envelope = { execute: 'workflow.notify', socket: { organizationId: 'org', host: 'example.test' } };
     const result = await Workflow.execute(envelope);
     assert.match(result.error[0], /organizationId and host are required/);
     assert.equal(result.socket, envelope.socket);
@@ -109,8 +109,8 @@ test("unique workflow marks a match owned by another object as unavailable", asy
 		uuid: "request-2",
 		organizationId: "org-1", host: "example.test",
 		socket: { purpose: "ordinary payload" },
-		method: "workflow.unique",
-		unique: [{
+		execute: "workflow.unique",
+		workflow: [{
 			array: "users",
 			key: "email",
 			value: "person@example.test",
@@ -130,8 +130,8 @@ test("unique workflow allows the current object's own value", async () => {
 		uuid: "request-3",
 		organizationId: "org-1", host: "example.test",
 		socket: { purpose: "ordinary payload" },
-		method: "workflow.unique",
-		unique: [{
+		execute: "workflow.unique",
+		workflow: [{
 			array: "users",
 			key: "email",
 			value: "person@example.test",
@@ -148,7 +148,7 @@ test("unique workflow rejects another match even when the first belongs to the c
 	const { server } = createServer([{ _id: "current-user" }, { _id: "another-user" }]);
 	await initializeWorkflow(server);
 	const envelope = {
-		method: "workflow.unique",
+		execute: "workflow.unique",
 		organizationId: "org-1", host: "example.test",
 		unique: [{ array: "users", key: "email", value: "person@example.test", object: "current-user" }]
 	};
@@ -163,7 +163,7 @@ test('execution and response-delivery failures accumulate on the payload without
         db: { execute: async () => ({ object: [] }) },
         send() { throw Error('response unavailable'); }
     });
-    const response = await Workflow.execute({ method: 'workflow.missing', organizationId: 'org', host: 'example.test', error: ['earlier failure'] });
+    const response = await Workflow.execute({ execute: 'workflow.missing', organizationId: 'org', host: 'example.test', error: ['earlier failure'] });
     assert.deepEqual(response.error, ['earlier failure', "Workflow 'missing' was not found.", 'response unavailable']);
 });
 
@@ -173,7 +173,7 @@ test('AST execution failures append to the workflow payload error array', async 
         db: { execute: async () => ({ object: [{ name: 'fails', actions: { '$throw': 'AST action failed' } }] }) },
         send: async data => data
     });
-    const response = await Workflow.execute({ method: 'workflow.fails', organizationId: 'org', host: 'example.test', error: ['earlier failure'] });
+    const response = await Workflow.execute({ execute: 'workflow.fails', organizationId: 'org', host: 'example.test', error: ['earlier failure'] });
     assert.deepEqual(response.error, ['earlier failure', 'AST action failed']);
 });
 
@@ -182,7 +182,7 @@ test('response delivery error envelopes accumulate without duplicating the workf
         db: { execute: async () => ({ object: [{ name: 'ok', actions: {} }] }) },
         send: async () => ({ error: ['delivery rejected'] })
     });
-    const response = await Workflow.execute({ method: 'workflow.ok', organizationId: 'org', host: 'example.test', error: ['earlier failure'] });
+    const response = await Workflow.execute({ execute: 'workflow.ok', organizationId: 'org', host: 'example.test', error: ['earlier failure'] });
     await Promise.resolve();
     assert.deepEqual(response.error, ['earlier failure', 'delivery rejected']);
 });
