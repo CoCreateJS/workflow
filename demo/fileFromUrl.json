@@ -4,10 +4,10 @@
   "enabled": true,
   "actions": {
     "url": {
-      "$URL": "$data.fileFromUrl.0.src"
+      "$URL": "$data.0.src"
     },
     "response": {
-      "$fetch": "$data.fileFromUrl.0.src"
+      "$fetch": "$data.0.src"
     },
     "checkResponse": {
       "$if.$actions.response.ok.$eq": {
@@ -34,8 +34,8 @@
       "$actions.segments.pop": []
     },
     "name": {
-      "$if.$data.fileFromUrl.0.name.$regex": {
-        ".": "$data.fileFromUrl.0.name",
+      "$if.$data.0.name.$regex": {
+        ".": "$data.0.name",
         "$else": {
           "$if.$actions.basename.$regex": {
             ".": "$actions.basename",
@@ -47,15 +47,15 @@
     "contentType": {
       "$actions.response.headers.get": "content-type"
     },
-    "$data.fileFromUrl.0.src": {
+    "$data.0.src": {
       "$encodeContent": {
         "value": "$actions.bytes",
         "format": "base64"
       }
     },
-    "$data.fileFromUrl.0.size": "$actions.bytes.byteLength",
-    "$data.fileFromUrl.0.name": "$actions.name",
-    "$data.fileFromUrl.0.content-type": {
+    "$data.0.size": "$actions.bytes.byteLength",
+    "$data.0.name": "$actions.name",
+    "$data.0.content-type": {
       "$if.$actions.contentType.$regex": {
         ".": "$actions.contentType",
         "$else": {
@@ -65,28 +65,28 @@
         }
       }
     },
-    "$data.fileFromUrl.0.directory": {
-      "$if.$data.fileFromUrl.0.directory.$regex": {
-        ".": "$data.fileFromUrl.0.directory",
+    "$data.0.directory": {
+      "$if.$data.0.directory.$regex": {
+        ".": "$data.0.directory",
         "$else": "/"
       }
     },
-    "$data.fileFromUrl.0.path": {
-      "$if.$data.fileFromUrl.0.path.$regex": {
-        ".": "$data.fileFromUrl.0.path",
-        "$else": "$data.fileFromUrl.0.directory"
+    "$data.0.path": {
+      "$if.$data.0.path.$regex": {
+        ".": "$data.0.path",
+        "$else": "$data.0.directory"
       }
     },
     "pathEndsWithSlash": {
-      "$data.fileFromUrl.0.path.endsWith": "/"
+      "$data.0.path.endsWith": "/"
     },
-    "$data.fileFromUrl.0.pathname": {
-      "$if.$data.fileFromUrl.0.pathname.$regex": {
-        ".": "$data.fileFromUrl.0.pathname",
+    "$data.0.pathname": {
+      "$if.$data.0.pathname.$regex": {
+        ".": "$data.0.pathname",
         "$else": {
           "$concat": [
             [
-              "$data.fileFromUrl.0.path",
+              "$data.0.path",
               {
                 "$if.$actions.pathEndsWithSlash.$eq": {
                   "$true": "",
@@ -99,15 +99,15 @@
         }
       }
     },
-    "$data.fileFromUrl.0.host": {
-      "$if.$data.fileFromUrl.0.host.$regex": {
-        ".": "$data.fileFromUrl.0.host",
+    "$data.0.host": {
+      "$if.$data.0.host.$regex": {
+        ".": "$data.0.host",
         "$else": "$host"
       }
     },
-    "$data.fileFromUrl.0.headers": {
-      "$if.$data.fileFromUrl.0.headers.$exists": {
-        "$true": "$data.fileFromUrl.0.headers",
+    "$data.0.headers": {
+      "$if.$data.0.headers.$exists": {
+        "$true": "$data.0.headers",
         "$else": {
           "cache-control": "public, max-age=3600"
         }
@@ -119,11 +119,11 @@
         "array": "files",
         "filter": {
           "query": {
-            "pathname": "$data.fileFromUrl.0.pathname",
-            "host": "$data.fileFromUrl.0.host"
+            "pathname": "$data.0.pathname",
+            "host": "$data.0.host"
           }
         },
-        "object": "$data.fileFromUrl.0",
+        "object": "$data.0",
         "upsert": true,
         "broadcast": false,
         "broadcastClient": false
@@ -140,6 +140,6 @@
     "savedFile": {
       "$actions.save.object.pop": []
     },
-    "$data.fileFromUrl": "$actions.savedFile"
+    "$payload.data": "$actions.savedFile"
   }
 }

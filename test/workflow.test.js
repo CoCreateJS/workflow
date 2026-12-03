@@ -44,7 +44,7 @@ async function initializeWorkflow(server) {
 	server.on("workflow", workflow.execute);
 }
 
-test("workflow socket handler runs AST with workflow data at the named top-level key", async () => {
+test("workflow socket handler derives data from the workflow envelope", async () => {
 	const { server, sent, crudRequests } = createServer([]);
 	await initializeWorkflow(server);
 	const envelope = {
@@ -52,7 +52,7 @@ test("workflow socket handler runs AST with workflow data at the named top-level
 		uuid: "request-1",
 		organizationId: "org-1", host: "example.test",
 		socket: { purpose: "ordinary payload" },
-		unique: [{
+		workflow: [{
 			array: "users",
 			key: "email",
 			value: "person@example.test"
@@ -63,7 +63,7 @@ test("workflow socket handler runs AST with workflow data at the named top-level
 
 	assert.equal(response, envelope);
 	assert.equal(sent[0], envelope);
-	assert.equal(envelope.unique, true);
+	assert.equal(envelope.data, true);
 	assert.deepEqual(crudRequests[1].filter.query, {
 		email: "person@example.test"
 	});
@@ -120,7 +120,7 @@ test("unique workflow marks a match owned by another object as unavailable", asy
 
 	await server.listener("workflow")(envelope);
 
-	assert.equal(envelope.unique, false);
+	assert.equal(envelope.data, false);
 });
 
 test("unique workflow allows the current object's own value", async () => {
@@ -141,7 +141,7 @@ test("unique workflow allows the current object's own value", async () => {
 
 	await server.listener("workflow")(envelope);
 
-	assert.equal(envelope.unique, true);
+	assert.equal(envelope.data, true);
 });
 
 test("unique workflow rejects another match even when the first belongs to the current object", async () => {
@@ -150,11 +150,11 @@ test("unique workflow rejects another match even when the first belongs to the c
 	const envelope = {
 		execute: "workflow.unique",
 		organizationId: "org-1", host: "example.test",
-		unique: [{ array: "users", key: "email", value: "person@example.test", object: "current-user" }]
+		workflow: [{ array: "users", key: "email", value: "person@example.test", object: "current-user" }]
 	};
 	await Workflow.execute(envelope);
 	assert.equal(envelope.error, undefined);
-	assert.equal(envelope.unique, false);
+	assert.equal(envelope.data, false);
 });
 
 test('execution and response-delivery failures accumulate on the payload without logging', async t => {

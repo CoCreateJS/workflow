@@ -10,20 +10,20 @@
         "array": "$data.0.array",
         "filter": {
           "query": {
-            "{{ $payload.unique.0.key }}": "$payload.unique.0.value"
+            "{{ $data.0.key }}": "$data.0.value"
           },
           "limit": 2
         }
       }
     },
-    "$data.unique": {
+    "$payload.data": {
       "$if.$actions.lookup.object.0.$exists": {
         "$true": {
           "$if.$actions.lookup.object.1.$exists": {
             "$true": false,
             "$else": {
               "$if.$actions.lookup.object.0._id.$eq": {
-                "$payload.unique.0.object": true,
+                "$data.0.object": true,
                 "$else": false
               }
             }

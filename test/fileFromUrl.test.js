@@ -29,7 +29,7 @@ test('URL workflow preserves bytes, metadata, tenant scope, and the original env
     assert.equal(result, envelope);
     assert.equal(sent[0], envelope);
     assert.equal(sent.length, 1);
-    assert.equal(envelope.fileFromUrl, file);
+    assert.equal(envelope.workflow[0], file);
     assert.equal(file.src, Buffer.from(bytes).toString('base64'));
     assert.equal(file.size, bytes.length);
     assert.equal(file['content-type'], 'image/png; charset=binary');
@@ -74,7 +74,7 @@ test('URL workflow sends HTTP failures on the same envelope without replacing in
     const envelope = { execute: 'workflow.fileFromUrl', workflow: input, organizationId: 'org', host: 'example.test', socket: { purpose: 'ordinary payload' } };
     await Workflow.execute(envelope);
     assert.deepEqual(envelope.error, ['Failed to fetch file: Not Found']);
-    assert.equal(envelope.fileFromUrl, input);
+    assert.equal(envelope.workflow, input);
     assert.equal(sent[0], envelope);
     assert.equal(sent.length, 1);
 });

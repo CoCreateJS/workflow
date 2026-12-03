@@ -7,7 +7,7 @@
  * (at your option) any later version.
  ********************************************************************************/
 
-import { evaluateAsync } from "@cocreate/evaluate";
+import { evaluateAsync, init as initEvaluate, resolveExecution } from "@cocreate/evaluate";
 
 let server;
 
@@ -16,122 +16,6 @@ function errorHandler(data, error) {
     const errors = error?.errors ?? error?.message ?? error;
     data.error.push(...(Array.isArray(errors) ? errors : [errors]));
     return data;
-}
-
-function createTenantProxy(target, organizationId, host, allowOrganizationOverride = false) {
-	if (!target) return undefined;
-
-	return new Proxy(target, {
-		get(targetObject, property) {
-			const original = targetObject[property];
-			if (typeof original !== "function") return original;
-
-			return function (...args) {
-				if (args.length === 0) {
-					args.push({ organizationId, host });
-				} else if (typeof args[0] === "object" && args[0] !== null) {
-					if (!allowOrganizationOverride || !args[0].organizationId) {
-						args[0].organizationId = organizationId;
-					}
-					args[0].host = allowOrganizationOverride ? (args[0].host || host) : host;
-				}
-
-				return original.apply(targetObject, args);
-			};
-		}
-	});
-}
-
-function createWorkflowData(payload, workflowName) {
-	const source = payload[workflowName] ?? payload.data ?? {};
-	const data = source && typeof source === "object" ? source : {};
-
-	return new Proxy(data, {
-		get(data, property, receiver) {
-			if (property in data) return Reflect.get(data, property, receiver);
-			return property === workflowName ? payload[workflowName] : undefined;
-		},
-		set(data, property, value, receiver) {
-			if (property === workflowName) payload[property] = value;
-			else Reflect.set(data, property, value, receiver);
-			return true;
-		}
-	});
-}
-
-function createSandbox(payload, workflowDefinition, workflowName, organizationId, host) {
-	const allowOrganizationOverride =
-		!server.manager?.organizationId && organizationId === server.organizationId;
-	const db = createTenantProxy({ execute: request => server.db.execute(request) }, organizationId, host, allowOrganizationOverride);
-	const secureSocket = createTenantProxy({ send: payload => server.send(payload) }, organizationId, host);
-	const context = { organizationId, host, db, socket: secureSocket };
-	const api = server.api?.send
-		? { send: (request) => server.api.send(request, context) }
-		: undefined;
-	const workflow = {
-		...workflowDefinition,
-		async execute(request = {}, { throwOnError = true } = {}) {
-			const child = { ...request, organizationId, host };
-			// Nested work returns to its caller without inheriting client reply destinations.
-			for (const field of ["socketId", "clientId", "uuid", "frameId",
-				"broadcast", "broadcastClient", "broadcastSender", "subscription", "subscriptionKeys",
-				"server", "worker", "cluster", "primary", "serverId", "workerId", "clusterId", "response"]) {
-				delete child[field];
-			}
-			const result = await executeWorkflow(child);
-			if (throwOnError && result.error?.length) {
-				throw Object.assign(new Error('Child workflow failed.'), { errors: result.error });
-			}
-			return result;
-		}
-	};
-
-	const origin = server.socket?.sockets?.get(payload.socketId);
-	const clientInfo = origin?.organizationId === organizationId && origin?.userId === payload.userId
-		? structuredClone(origin.clientInfo) : undefined;
-
-	const sandbox = {
-		payload,
-		clientInfo,
-		data: createWorkflowData(payload, workflowName),
-		event: payload.event,
-		workflow,
-		server,
-		actions: Array.isArray(workflowDefinition.actions) ? [] : {},
-		crud: { send: db.execute },
-		socket: secureSocket,
-		api,
-		fetch: (...args) => globalThis.fetch(...args),
-		URL: globalThis.URL,
-		organizationId,
-		host
-	};
-
-	return sandbox;
-}
-
-async function executeWorkflowActions(actions, sandbox) {
-	if (!Array.isArray(actions) && (!actions || typeof actions !== "object")) {
-		throw new Error("Workflow actions must be an object or an array of action objects.");
-	}
-
-	const results = Array.isArray(actions) ? [] : {};
-	sandbox.actions = results;
-
-	const steps = Array.isArray(actions)
-		? actions
-		: Object.entries(actions).map(([name, action]) => ({ [name]: action }));
-
-	for (const [index, step] of steps.entries()) {
-		const result = await evaluateAsync({ executeAST: step, sandbox });
-		if (Array.isArray(results)) results[index] = result;
-		else if (result && typeof result === "object") {
-			Object.assign(results, result);
-			Object.assign(sandbox, result);
-		}
-	}
-
-	return results;
 }
 
 /**
@@ -151,9 +35,9 @@ async function executeWorkflow(payload = {}) {
 			throw new Error("CoCreate Workflow has not been initialized with a server.");
 		}
 
-		const methodParts = String(payload.method || "").split(".");
-		const workflowName = methodParts[0] === "workflow"
-			? methodParts.slice(1).join(".")
+		const executeParts = String(resolveExecution(payload) || "").split(".");
+		const workflowName = executeParts[0] === "workflow"
+			? executeParts.slice(1).join(".")
 			: "";
 		if (!workflowName) {
 			throw new Error("A workflow name is required in execute workflow.<name>.");
@@ -196,8 +80,7 @@ async function executeWorkflow(payload = {}) {
 			throw new Error(`Workflow '${workflowName}' has no actions object.`);
 		}
 
-		const sandbox = createSandbox(payload, workflowDefinition, workflowName, organizationId, host);
-		await executeWorkflowActions(workflowDefinition.actions, sandbox);
+		await evaluateAsync({ executeAST: workflowDefinition, payload });
 	} catch (error) {
 		errorHandler(payload, error);
 	}
@@ -239,6 +122,7 @@ async function init(Server) {
 		throw new Error("CoCreate Workflow requires Server.db.execute.");
 	}
 	server = Server;
+	initEvaluate(Server);
 	return API;
 }
 

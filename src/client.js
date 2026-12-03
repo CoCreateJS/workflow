@@ -40,17 +40,16 @@ function getErrorMessage(error) {
 	return lastError?.message || (lastError ? String(lastError) : "Workflow request failed.");
 }
 
-async function resolveWorkflowResult(name, response, element) {
-	const result = response?.[name];
+async function resolveWorkflowResult(response, element) {
+	const result = response?.data ?? response?.workflow;
 	if (typeof result !== "string" || !result.trim().startsWith("$")) return result;
 
 	return evaluateAsync({
 		executeAST: result,
+		payload: response,
 		node: element,
 		sandbox: {
 			$this: element,
-			$payload: response,
-			payload: response,
 			$response: response,
 			response
 		}
@@ -79,15 +78,16 @@ async function invokeWorkflow(name, value, element) {
 
 	const workflowInput = Array.isArray(value) ? value : [value];
 	const response = await Socket.send({
+		execute: `workflow.${name}`,
 		method: `workflow.${name}`,
-		[name]: workflowInput,
+		workflow: workflowInput,
 		broadcast: false,
 		broadcastClient: false
 	});
 
 	if (response?.error) throw new Error(getErrorMessage(response.error));
 
-	return resolveWorkflowResult(name, response, element);
+	return resolveWorkflowResult(response, element);
 }
 
 function attachWorkflowMethod(element) {
@@ -128,8 +128,9 @@ async function runWorkflow(name, action) {
 		const shouldSetData = hasWorkflowKeys(dataForm, name);
 		const payload = await getData({ form: dataForm, prefix: name });
 		const response = await Socket.send({
+			execute: `workflow.${name}`,
 			method: `workflow.${name}`,
-			[name]: [payload],
+			workflow: [payload],
 			broadcast: false,
 			broadcastClient: false
 		});
@@ -143,7 +144,6 @@ async function runWorkflow(name, action) {
 		}
 
 		const result = await resolveWorkflowResult(
-			name,
 			response,
 			dataElement || action.element
 		);
