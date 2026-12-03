@@ -54,18 +54,20 @@ const result = await Server.workflow.execute({
 // result is the same envelope object, with workflow outputs merged in place.
 ```
 
-The AST sandbox exposes `$payload`, `$event`, `$workflow`, `$crud`, `$socket`,
-`$clientInfo`, and `$api.send` when the corresponding server service is
-available. CRUD and socket calls are scoped to the invocation's organization
-and host. `run()` mutates and returns the original envelope. Execution errors
+The AST sandbox exposes `$payload`, `$event`, `$workflow`, `$server`, `$crud`,
+`$socket`, `$clientInfo`, and `$api.send` when the corresponding server service
+is available. `$workflow` contains the server-loaded workflow definition and
+provides `execute()` for nested server-defined workflows. `$server` is the
+trusted server context. CRUD and socket calls are scoped to the invocation's
+organization and host. `execute()` mutates and returns the original envelope. Execution errors
 are appended to the envelope's `error` array.
 
-Workflow actions can await another workflow using `$workflows.run`:
+Workflow actions can await another server-defined workflow using `$workflow.execute`:
 
 ```json
 {
   "vm": {
-    "$workflows.run": {
+    "$workflow.execute": {
       "method": "workflow.createVM",
       "createVM": [{ "cluster_id": "$payload.orgConnected.0.cluster_id" }]
     }
@@ -187,7 +189,7 @@ See [`demo/workflow.json`](demo/workflow.json) and the [documentation](docs/inde
 
 Inbound workflow payloads use the central Cluster HTTP transport, which resolves organization scope and authorizes before calling `server.workflow.execute`. Invoke a workflow with a payload such as `{ "method": "workflow.example", "example": [{ "input": "value" }] }`.
 
-`run()` remains the execution API used by server calls and socket dispatch, where socket authorization already occurs. Nested workflows retain their existing scoped execution.
+`execute()` is the Workflow service entry point and the nested-workflow method. Workflow actions can compose server-defined workflows through `$workflow.execute`; the input data remains data and is not evaluated as a workflow definition.
 
 `$clientInfo` is a snapshot of the originating connection's existing metadata when
 its organization and authenticated user match the invocation. It does not expose a

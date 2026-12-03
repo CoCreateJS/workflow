@@ -10,7 +10,7 @@ async function initialize(child) {
             name: 'orgConnected',
             actions: {
                 vm: {
-                    '$workflows.run': {
+                    '$workflow.execute': {
                         method: 'workflow.createVM',
                         organizationId: 'tenant',
                         host: 'tenant.test',

@@ -68,8 +68,9 @@ function createSandbox(payload, workflowDefinition, workflowName, organizationId
 	const api = server.api?.send
 		? { send: (request) => server.api.send(request, context) }
 		: undefined;
-	const workflows = {
-		async run(request = {}, { throwOnError = true } = {}) {
+	const workflow = {
+		...workflowDefinition,
+		async execute(request = {}, { throwOnError = true } = {}) {
 			const child = { ...request, organizationId, host };
 			// Nested work returns to its caller without inheriting client reply destinations.
 			for (const field of ["socketId", "clientId", "uuid", "frameId",
@@ -94,12 +95,12 @@ function createSandbox(payload, workflowDefinition, workflowName, organizationId
 		clientInfo,
 		data: createWorkflowData(payload, workflowName),
 		event: payload.event,
-		workflow: workflowDefinition,
+		workflow,
+		server,
 		actions: Array.isArray(workflowDefinition.actions) ? [] : {},
 		crud: { send: db.execute },
 		socket: secureSocket,
 		api,
-		workflows,
 		fetch: (...args) => globalThis.fetch(...args),
 		URL: globalThis.URL,
 		organizationId,
