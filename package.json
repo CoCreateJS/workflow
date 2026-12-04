@@ -1,6 +1,6 @@
 {
   "name": "@cocreate/workflow",
-  "version": "1.1.2",
+  "version": "2.0.0",
   "description": "Declarative client actions and tenant-scoped server execution for CoCreate workflows.",
   "keywords": [
     "cocreate",

@@ -1,3 +1,29 @@
+# [2.0.0](https://github.com/CoCreateJS/workflow/compare/v1.1.2...v2.0.0) (2026-12-04)
+
+
+* feat!: use camelCase identity fields ([0b05a21](https://github.com/CoCreateJS/workflow/commit/0b05a2165b0fa3fb534f6557d40d35eab3dcce8a))
+
+
+### Bug Fixes
+
+* accumulate workflow errors without internal invocation flags ([bd9ed43](https://github.com/CoCreateJS/workflow/commit/bd9ed43d3a37eadf4e289c533ac4fa4df441cbce))
+* align CRUD methods with DB namespace ([ae28598](https://github.com/CoCreateJS/workflow/commit/ae28598a39c0bea63df61f7bc900e7bc00af9819))
+* align workflow payloads and server dispatch ([c81f58c](https://github.com/CoCreateJS/workflow/commit/c81f58c542038ed7afbf1c25ceff998d91c019f5))
+* improve server workflow handling ([760cdaa](https://github.com/CoCreateJS/workflow/commit/760cdaa8888095f9fac05246730d21f62c1e4285))
+* standardize execute database payloads ([8538f65](https://github.com/CoCreateJS/workflow/commit/8538f65a1a44890c28c8d5630ca53a4d37328015))
+* **workflows:** strip primary routing field ([3b5ae58](https://github.com/CoCreateJS/workflow/commit/3b5ae589b8803aba1435499a74d7122b97bccb83))
+
+
+### Features
+
+* expose server context and workflow.execute ([838d400](https://github.com/CoCreateJS/workflow/commit/838d400d38b6914e734dfd761bb275a09da95b6c))
+* rename workflows module to workflow ([ae30145](https://github.com/CoCreateJS/workflow/commit/ae301451dccfb828cfc67cb671a0c853ab36c43c))
+
+
+### BREAKING CHANGES
+
+* Replace organization_id and user_id contracts with organizationId and userId.
+
 ## [1.1.2](https://github.com/CoCreateJS/workflow/compare/v1.1.1...v1.1.2) (2026-11-07)
 
 
