@@ -45,7 +45,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
     const { requests, sent } = await initialize({
         name: 'createVM',
         actions: {
-            servers: { '$crud.send': {
+            servers: { '$db.execute': {
                 execute: 'db.object.read', array: 'servers',
                 organizationId: 'tenant', host: 'tenant.test',
                 filter: { query: { cluster_id: '$data.cluster_id' } }

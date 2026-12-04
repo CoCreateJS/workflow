@@ -15,7 +15,7 @@ Store records in the `workflows` array:
   "enabled": true,
   "actions": {
     "recipients": {
-      "$crud.send": {
+      "$db.execute": {
         "execute": "db.object.read",
         "array": "users",
         "filter": {
