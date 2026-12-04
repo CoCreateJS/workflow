@@ -7,7 +7,7 @@
  * (at your option) any later version.
  ********************************************************************************/
 
-import { evaluateAsync, init as initEvaluate, resolveExecution } from "@cocreate/evaluate";
+import evaluate, { resolveExecution } from "@cocreate/evaluate";
 
 let server;
 
@@ -80,7 +80,7 @@ async function executeWorkflow(payload = {}) {
 			throw new Error(`Workflow '${workflowName}' has no actions object.`);
 		}
 
-		await evaluateAsync({ executeAST: workflowDefinition, payload });
+		await evaluate({ executeAST: workflowDefinition, payload });
 	} catch (error) {
 		errorHandler(payload, error);
 	}
@@ -122,7 +122,7 @@ async function init(Server) {
 		throw new Error("CoCreate Workflow requires Server.db.execute.");
 	}
 	server = Server;
-	initEvaluate(Server);
+	evaluate.init(Server);
 	return API;
 }
 
