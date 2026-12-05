@@ -140,6 +140,6 @@
     "savedFile": {
       "$actions.save.object.pop": []
     },
-    "$payload.data": "$actions.savedFile"
+    "$payload.fileFromUrl": "$actions.savedFile"
   }
 }

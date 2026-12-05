@@ -11,10 +11,21 @@ import evaluate, { resolveExecution } from "@cocreate/evaluate";
 
 let server;
 
+const RESERVED_RESPONSE_KEYS = new Set([
+	"execute", "method", "success", "error", "data", "responseData",
+	"status", "statusText", "uuid", "organizationId", "host", "socket",
+	"socketId", "clientId", "broadcast", "broadcastClient", "update",
+	"array", "object", "storage", "database", "workflow", "endpoint",
+	"url", "headers", "timeout", "searchParams", "encoding", "filter",
+	"query", "event", "request", "response", "organization", "key",
+	"config", "name", "type", "action"
+]);
+
 function errorHandler(data, error) {
     if (!Array.isArray(data.error)) data.error = data.error === undefined ? [] : [data.error];
     const errors = error?.errors ?? error?.message ?? error;
     data.error.push(...(Array.isArray(errors) ? errors : [errors]));
+    data.success = false;
     return data;
 }
 
@@ -24,7 +35,7 @@ function errorHandler(data, error) {
  * back to the same invocation payload.
  * Errors are appended to the payload's error array.
  *
- * Invocation shape: { execute: "workflow.<name>", workflow: [ ...inputs ] | data, organizationId, host }
+ * Invocation shape: { execute: "workflow.<name>", <name>: [ ...inputs ] | data, organizationId, host }
  * Workflow record shape: { uuid, name, enabled, actions }
  * @private
  * @environment server
@@ -37,10 +48,13 @@ async function executeWorkflow(payload = {}) {
 
 		const executeParts = String(resolveExecution(payload) || "").split(".");
 		const workflowName = executeParts[0] === "workflow"
-			? executeParts.slice(1).join(".")
+			? executeParts[1]
 			: "";
 		if (!workflowName) {
 			throw new Error("A workflow name is required in execute workflow.<name>.");
+		}
+		if (RESERVED_RESPONSE_KEYS.has(workflowName) || ["__proto__", "prototype", "constructor"].includes(workflowName)) {
+			throw new Error(`Workflow name '${workflowName}' is reserved by the response envelope.`);
 		}
 
 		const organizationId = payload.organizationId;
@@ -81,6 +95,8 @@ async function executeWorkflow(payload = {}) {
 		}
 
 		await evaluate({ executeAST: workflowDefinition, payload });
+		if (payload.data !== undefined) payload[workflowName] = payload.data;
+		if (!payload.error?.length) payload.success = true;
 	} catch (error) {
 		errorHandler(payload, error);
 	}

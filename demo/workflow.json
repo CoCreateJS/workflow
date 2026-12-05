@@ -16,7 +16,7 @@
         }
       }
     },
-    "$payload.data": {
+    "$payload.unique": {
       "$if.$actions.lookup.object.0.$exists": {
         "$true": {
           "$if.$actions.lookup.object.1.$exists": {

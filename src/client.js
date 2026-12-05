@@ -41,7 +41,8 @@ function getErrorMessage(error) {
 }
 
 async function resolveWorkflowResult(response, element) {
-	const result = response?.data ?? response?.workflow;
+	const key = String(response?.execute || "").split(".")[1];
+	const result = key ? response?.[key] : undefined;
 	if (typeof result !== "string" || !result.trim().startsWith("$")) return result;
 
 	return evaluateAsync({
@@ -80,7 +81,7 @@ async function invokeWorkflow(name, value, element) {
 	const response = await Socket.send({
 		execute: `workflow.${name}`,
 		method: `workflow.${name}`,
-		workflow: workflowInput,
+		[name]: workflowInput,
 		broadcast: false,
 		broadcastClient: false
 	});
@@ -130,7 +131,7 @@ async function runWorkflow(name, action) {
 		const response = await Socket.send({
 			execute: `workflow.${name}`,
 			method: `workflow.${name}`,
-			workflow: [payload],
+			[name]: [payload],
 			broadcast: false,
 			broadcastClient: false
 		});

@@ -52,7 +52,7 @@ test("workflow socket handler derives data from the workflow envelope", async ()
 		uuid: "request-1",
 		organizationId: "org-1", host: "example.test",
 		socket: { purpose: "ordinary payload" },
-		workflow: [{
+		unique: [{
 			array: "users",
 			key: "email",
 			value: "person@example.test"
@@ -63,7 +63,7 @@ test("workflow socket handler derives data from the workflow envelope", async ()
 
 	assert.equal(response, envelope);
 	assert.equal(sent[0], envelope);
-	assert.equal(envelope.data, true);
+	assert.equal(envelope.unique, true);
 	assert.deepEqual(crudRequests[1].filter.query, {
 		email: "person@example.test"
 	});
@@ -110,7 +110,7 @@ test("unique workflow marks a match owned by another object as unavailable", asy
 		organizationId: "org-1", host: "example.test",
 		socket: { purpose: "ordinary payload" },
 		execute: "workflow.unique",
-		workflow: [{
+		unique: [{
 			array: "users",
 			key: "email",
 			value: "person@example.test",
@@ -120,7 +120,7 @@ test("unique workflow marks a match owned by another object as unavailable", asy
 
 	await server.listener("workflow")(envelope);
 
-	assert.equal(envelope.data, false);
+	assert.equal(envelope.unique, false);
 });
 
 test("unique workflow allows the current object's own value", async () => {
@@ -131,7 +131,7 @@ test("unique workflow allows the current object's own value", async () => {
 		organizationId: "org-1", host: "example.test",
 		socket: { purpose: "ordinary payload" },
 		execute: "workflow.unique",
-		workflow: [{
+		unique: [{
 			array: "users",
 			key: "email",
 			value: "person@example.test",
@@ -141,7 +141,7 @@ test("unique workflow allows the current object's own value", async () => {
 
 	await server.listener("workflow")(envelope);
 
-	assert.equal(envelope.data, true);
+	assert.equal(envelope.unique, true);
 });
 
 test("unique workflow rejects another match even when the first belongs to the current object", async () => {
@@ -150,11 +150,11 @@ test("unique workflow rejects another match even when the first belongs to the c
 	const envelope = {
 		execute: "workflow.unique",
 		organizationId: "org-1", host: "example.test",
-		workflow: [{ array: "users", key: "email", value: "person@example.test", object: "current-user" }]
+		unique: [{ array: "users", key: "email", value: "person@example.test", object: "current-user" }]
 	};
 	await Workflow.execute(envelope);
 	assert.equal(envelope.error, undefined);
-	assert.equal(envelope.data, false);
+	assert.equal(envelope.unique, false);
 });
 
 test('execution and response-delivery failures accumulate on the payload without logging', async t => {
@@ -185,4 +185,11 @@ test('response delivery error envelopes accumulate without duplicating the workf
     const response = await Workflow.execute({ execute: 'workflow.ok', organizationId: 'org', host: 'example.test', error: ['earlier failure'] });
     await Promise.resolve();
     assert.deepEqual(response.error, ['earlier failure', 'delivery rejected']);
+});
+
+test('workflow names cannot replace reserved envelope properties', async () => {
+	const service = await Workflow.init({ db: { execute: async () => assert.fail('Reserved names must be rejected before lookup') }, send: payload => payload });
+	const response = await service.execute({ execute: 'workflow.success', success: false });
+	assert.match(response.error[0], /reserved by the response envelope/);
+	assert.equal(response.success, false);
 });

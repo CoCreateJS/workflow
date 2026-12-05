@@ -48,17 +48,20 @@ const result = await Server.workflow.execute({
   execute: "workflow.notify-users",
   organizationId,
   host,
-  workflow: [{ userId: "user-record-id" }]
+  "notify-users": [{ userId: "user-record-id" }]
 });
 
-// result is the same envelope object; workflow data is in result.workflow.
+// result is the same envelope object; workflow data is in result["notify-users"].
 ```
 
 Evaluate receives the complete invocation as `payload` and derives `$data` from
-`payload[execute.split(".")[0]] || payload.data` (so workflow calls read
-`payload.workflow`, with `payload.data` as the fallback). The server entry supplies `$server` and its
+`payload[execute.split(".")[1]]` when that property exists, with `payload.data`
+as a compatibility fallback when it does not. The workflow name in the
+second execute segment is both the configured workflow name and its input/result
+property. The server entry supplies `$server` and its
 service roots by default; Workflow passes only additional roots such as
 `$workflow`, `$clientInfo`, and the current action results as `sandbox` values.
+Workflow names that collide with reserved envelope fields are rejected.
 `$api.execute` is available when the corresponding server service is initialized.
 `$workflow` contains the server-loaded workflow definition and provides
 `execute()` for nested server-defined workflows. CRUD and socket calls are
@@ -131,8 +134,8 @@ and cache/access policy and links to the saved pathname. The current host is use
 unless explicitly supplied; files default to public caching when headers are omitted.
 Importing the same host and pathname updates the existing record.
 
-The wire format is `{ execute: "workflow.fileFromUrl", workflow: [{ src: url }] }`.
-The result is the file object in `response.data`, containing `src` (raw
+The wire format is `{ execute: "workflow.fileFromUrl", fileFromUrl: [{ src: url }] }`.
+The result is the file object in `response.fileFromUrl`, containing `src` (raw
 Base64), `name`, `size`, `content-type`, `directory`, `path`, and `pathname`.
 The saved record also includes its database ID and host. Existing metadata is retained. Failures use the workflow envelope's `error` array.
 Save the workflow record in the target organization and restart the server after
@@ -141,13 +144,13 @@ AST globals.
 
 ## Client workflow binding
 
-Socket messages use `execute: "workflow.<name>"` and put the input under
-`workflow`, such as `{ execute: "workflow.unique", workflow: [...] }`. The
+Socket messages use `execute: "workflow.<name>"` and put the input under the
+workflow name, such as `{ execute: "workflow.unique", unique: [...] }`. The
 server registers the handler returned by `init()` on the `workflow` socket
 event. It evaluates the same envelope and sends it back. Workflow input is
-available as `$data`. Actions can update that input under `response.workflow`
-or set an explicit result in `response.data`; the client returns `data` when
-present, otherwise the updated `workflow` value. If that result is an AST
+available as `$data`. Actions can update that input or set an explicit result
+under `response[<name>]`; legacy workflows that set `response.data` are copied
+to the named result property. If that result is an AST
 expression string, the client evaluates it against the triggering element.
 
 The `workflow` attribute declares one or more workflow names on a form scope.
@@ -166,7 +169,7 @@ Use Events and AST to invoke a workflow from an input or another event source:
 </form>
 ```
 
-The call sends the input's attributes and `getValue()` result under `workflow`.
+The call sends the input's attributes and `getValue()` result under the workflow name.
 Here, `key="host[0].name"` describes the input's data path, while
 `unique-key="host.name"` independently tells this workflow which database path
 to query. The workflow uses `$data.0.unique-key` as the filter key and
@@ -179,7 +182,7 @@ workflow reads the item from `$data.0`.
 it special behavior. It is ordinary input metadata included in the submitted
 element attributes; the workflow AST decides how to use it. Workflow elements can accept
 other metadata and values in the same way, use them to select arrays, keys,
-filters, or actions, and write an explicit result to `payload.data`.
+filters, or actions, and write an explicit result to `payload[<workflowName>]`.
 That result can be a scalar, a data object, or an AST expression string. The
 client evaluates returned AST expression strings against the triggering
 element, allowing a workflow to declaratively update the element, for example
@@ -191,7 +194,7 @@ See [`demo/workflow.json`](demo/workflow.json) and the [documentation](docs/inde
 
 ## HTTP entrance
 
-Inbound workflow payloads use the central Cluster HTTP transport, which resolves organization scope and authorizes before calling `server.workflow.execute`. Invoke a workflow with a payload such as `{ "execute": "workflow.example", "workflow": [{ "input": "value" }] }`.
+Inbound workflow payloads use the central Cluster HTTP transport, which resolves organization scope and authorizes before calling `server.workflow.execute`. Invoke a workflow with a payload such as `{ "execute": "workflow.example", "example": [{ "input": "value" }] }`.
 
 `execute()` is the Workflow service entry point and the nested-workflow method. Workflow actions can compose server-defined workflows through `$workflow.execute`; the input data remains data and is not evaluated as a workflow definition.
 

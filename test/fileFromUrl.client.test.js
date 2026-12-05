@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import Workflow from '../src/server.js';
-import { getData } from '../../utils/src/modules/getData.js';
-import { setData } from '../../utils/src/modules/setData.js';
+import { getData } from '../../utils/src/modules/dom/getData.js';
+import { setData } from '../../utils/src/modules/dom/setData.js';
 
 test('generic workflow form maps URL input to a CoCreate File result controller', async t => {
     const definition = JSON.parse(fs.readFileSync(new URL('../demo/fileFromUrl.json', import.meta.url), 'utf8'));
     t.mock.method(globalThis, 'fetch', async () => new Response(Uint8Array.of(0, 255), { headers: { 'content-type': 'image/png' } }));
-    await Workflow.init({ db: { execute: async request => ({ object: [request.execute === 'db.object.read' ? definition : request.object] }) } });
+    await Workflow.init({ db: { execute: async request => ({ object: [request.execute === 'db.object.read' ? definition : request.object] }) }, send: payload => payload });
     const attributes = values => ({
         nodeType: 1,
         hasAttribute: name => Object.hasOwn(values, name.toLowerCase()),
@@ -40,7 +40,7 @@ test('generic workflow form maps URL input to a CoCreate File result controller'
         getData, setData,
         Socket: { send: async request => {
             assert.equal(request.execute, 'workflow.fileFromUrl');
-            assert.deepEqual(JSON.parse(JSON.stringify(request.workflow)), [{ src: 'https://example.test/image.png' }]);
+            assert.deepEqual(JSON.parse(JSON.stringify(request.fileFromUrl)), [{ src: 'https://example.test/image.png' }]);
             return Workflow.execute({ ...request, organizationId: 'org', host: 'example.test' });
         } }
     });
