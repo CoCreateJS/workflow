@@ -1,14 +1,26 @@
 {
   "name": "@cocreate/workflow",
   "version": "2.0.0",
-  "description": "Declarative client actions and tenant-scoped server execution for CoCreate workflows.",
+  "description": "Composable, declarative and data-driven server workflow engine for CoCreate applications. Evaluates tenant-scoped workflow records and sequences application operations through the shared JavaScript AST runtime, including composed client actions.",
   "keywords": [
-    "cocreate",
+    "cocreatejs",
+    "javascript",
+    "nodejs",
     "workflow",
+    "workflow-engine",
+    "declarative",
+    "data-driven",
     "ast",
+    "automation",
+    "multi-tenant",
     "client",
     "server",
-    "orchestration"
+    "composable",
+    "workflow-automation",
+    "ast-runtime",
+    "server-workflow",
+    "client-actions",
+    "workflow-execution"
   ],
   "publishConfig": {
     "access": "public"
