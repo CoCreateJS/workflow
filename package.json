@@ -51,9 +51,9 @@
   },
   "dependencies": {
     "@cocreate/evaluate": "^2.0.0",
-    "@cocreate/actions": "^2.0.2",
-    "@cocreate/observer": "^2.0.2",
-    "@cocreate/utils": "^2.0.3",
+    "@cocreate/actions": "^3.0.0",
+    "@cocreate/observer": "^3.0.0",
+    "@cocreate/utils": "^3.0.0",
     "@cocreate/socket": "^4.0.0"
   }
 }
