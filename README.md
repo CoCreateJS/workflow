@@ -76,7 +76,7 @@ Workflow actions can await another server-defined workflow using `$workflow.exec
   "vm": {
     "$workflow.execute": {
       "execute": "workflow.createVM",
-      "data": { "cluster_id": "$data.0.cluster_id" }
+      "data": { "clusterId": "$data.0.clusterId" }
     }
   },
   "$data.0.server": "$actions.vm.data.server"

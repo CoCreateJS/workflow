@@ -15,7 +15,7 @@ async function initialize(child) {
                         organizationId: 'tenant',
                         host: 'tenant.test',
                         socket: { purpose: 'child payload' }, socketId: 'unwanted-destination', uuid: 'unwanted-correlation', broadcast: true,
-                        createVM: { cluster_id: '$data.0.cluster_id' }
+                        createVM: { clusterId: '$data.0.clusterId' }
                     }
                 },
                 '$data.0.server': '$actions.vm.createVM',
@@ -32,7 +32,7 @@ async function initialize(child) {
                     const definition = definitions[request.filter.query.name];
                     return { object: definition ? [definition] : [] };
                 }
-                return { object: [{ _id: 'server-1', cluster_id: request.filter.query.cluster_id }] };
+                return { object: [{ _id: 'server-1', clusterId: request.filter.query.clusterId }] };
             }
         },
         async send(envelope) { sent.push(envelope); return envelope; },
@@ -51,7 +51,7 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
             servers: { '$db.execute': {
                 execute: 'db.object.read', array: 'servers',
                 organizationId: 'tenant', host: 'tenant.test',
-                filter: { query: { cluster_id: '$data.cluster_id' } }
+                filter: { query: { clusterId: '$data.clusterId' } }
             } },
             '$payload.createVM': '$actions.servers.object.0'
         }
@@ -61,12 +61,12 @@ test('nested workflow returns outputs in platform scope and reserves reply routi
         organizationId: 'platform', host: 'platform.test',
         socketId: 'requesting-socket', clientId: 'requesting-client', uuid: 'outer-request',
         socket: { organizationId: 'untrusted-org', host: 'untrusted.test' },
-        orgConnected: [{ cluster_id: 'cluster-1' }]
+        orgConnected: [{ clusterId: 'cluster-1' }]
     };
     const response = await Workflow.execute(envelope);
     assert.equal(response, envelope);
     assert.equal(response.error, undefined);
-    assert.deepEqual(response.orgConnected[0].server, { _id: 'server-1', cluster_id: 'cluster-1' });
+    assert.deepEqual(response.orgConnected[0].server, { _id: 'server-1', clusterId: 'cluster-1' });
     assert.equal(response.orgConnected[0].finished, true);
     assert.equal(requests.length, 3);
     for (const request of requests) {
@@ -82,7 +82,7 @@ test('a child error stops the parent before its remaining actions', async () => 
     const response = await Workflow.execute({
         execute: 'workflow.orgConnected',
         organizationId: 'platform', host: 'platform.test',
-        orgConnected: [{ cluster_id: 'cluster-1' }]
+        orgConnected: [{ clusterId: 'cluster-1' }]
     });
     assert.match(response.error[0], /createVM.*disabled/);
     assert.equal(response.orgConnected[0].finished, undefined);
@@ -95,7 +95,7 @@ test('child errors accumulate on the original parent payload and preserve earlie
     const error = ['earlier parent failure'];
     const response = await Workflow.execute({
         execute: 'workflow.orgConnected', organizationId: 'platform', host: 'platform.test',
-        orgConnected: [{ cluster_id: 'cluster-1' }], error
+        orgConnected: [{ clusterId: 'cluster-1' }], error
     });
     assert.strictEqual(response.error, error);
     assert.equal(response.error.length, 2);
