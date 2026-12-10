@@ -1,3 +1,10 @@
+## [2.0.2](https://github.com/CoCreateJS/workflow/compare/v2.0.1...v2.0.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* update CoCreate dependency ranges ([03d42c6](https://github.com/CoCreateJS/workflow/commit/03d42c68c0e2bd9551035dfa0bd2c8e9d5e703c2))
+
 ## [2.0.1](https://github.com/CoCreateJS/workflow/compare/v2.0.0...v2.0.1) (2026-12-10)
 
 
