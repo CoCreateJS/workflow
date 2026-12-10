@@ -1,6 +1,6 @@
 {
   "name": "@cocreate/workflow",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Composable, declarative and data-driven server workflow engine for CoCreate applications. Evaluates tenant-scoped workflow records and sequences application operations through the shared JavaScript AST runtime, including composed client actions.",
   "keywords": [
     "cocreatejs",

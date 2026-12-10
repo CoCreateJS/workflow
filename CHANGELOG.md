@@ -1,3 +1,11 @@
+## [2.0.1](https://github.com/CoCreateJS/workflow/compare/v2.0.0...v2.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* normalize nested workflow execution ([1ec9b48](https://github.com/CoCreateJS/workflow/commit/1ec9b488dda7766a7fb3764e3573b663e9521cb6))
+* update dependencies and release automation ([d11477c](https://github.com/CoCreateJS/workflow/commit/d11477cad4c555da9b8d075e16faafd701cc30ab))
+
 # [2.0.0](https://github.com/CoCreateJS/workflow/compare/v1.1.2...v2.0.0) (2026-12-04)
 
 
