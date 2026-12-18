@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Workflow from '../src/server.js';
+import Workflow from '../src/index.js';
+import { init as initEvaluate } from '../../evaluate/src/server.js';
+
+function initializeServer(server) {
+    server.evaluate = initEvaluate(server);
+    return server;
+}
 
 async function initialize(child) {
     const requests = [];
@@ -38,7 +44,7 @@ async function initialize(child) {
         async send(envelope) { sent.push(envelope); return envelope; },
         socket: { send() { assert.fail("Workflow must use server.send"); } }
     };
-    const service = await Workflow.init(server);
+    const service = await Workflow.init(initializeServer(server));
     // Mirror server composition, where the initialized service is attached before execution.
     server.workflow = service;
     return { requests, sent };

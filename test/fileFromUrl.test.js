@@ -1,18 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import Workflow from '../src/server.js';
+import Workflow from '../src/index.js';
+import { init as initEvaluate } from '../../evaluate/src/server.js';
+
+function initializeServer(server) {
+    server.evaluate = initEvaluate(server);
+    return server;
+}
 
 const definition = JSON.parse(fs.readFileSync(new URL('../demo/fileFromUrl.json', import.meta.url), 'utf8'));
 
 async function setup() {
     const sent = [];
     const requests = [];
-    await Workflow.init({
+    await Workflow.init(initializeServer({
         db: { execute: async request => { requests.push(request); return { object: [request.execute === "db.object.read" ? structuredClone(definition) : request.object] }; } },
         send: async envelope => { sent.push(envelope); return envelope; },
         socket: { send() { assert.fail("Workflow must use server.send"); } }
-    });
+    }));
     return { sent, requests };
 }
 
@@ -89,17 +95,17 @@ test('URL workflow validates its URL before fetching', async t => {
 
  test('URL workflow reports failed persistence instead of returning an unsaved success', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response('file'));
-    await Workflow.init({ send: async data => data, db: { execute: async request => request.execute === 'db.object.read'
-        ? { object: [structuredClone(definition)] } : { error: ['Save failed'] } } });
+    await Workflow.init(initializeServer({ send: async data => data, db: { execute: async request => request.execute === 'db.object.read'
+        ? { object: [structuredClone(definition)] } : { error: ['Save failed'] } } }));
     const response = await Workflow.execute({ execute: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/a.txt' }] });
     assert.deepEqual(response.error, ['Could not save imported file to files.']);
 });
 
 test('URL workflow returns the persisted record when an upsert also echoes the input', async t => {
     t.mock.method(globalThis, 'fetch', async () => new Response('file'));
-    await Workflow.init({ send: async data => data, db: { execute: async request => request.execute === 'db.object.read'
+    await Workflow.init(initializeServer({ send: async data => data, db: { execute: async request => request.execute === 'db.object.read'
         ? { object: [structuredClone(definition)] }
-        : { object: [request.object, { ...request.object, _id: 'stored-id' }] } } });
+        : { object: [request.object, { ...request.object, _id: 'stored-id' }] } } }));
     const response = await Workflow.execute({ execute: 'workflow.fileFromUrl', organizationId: 'org', host: 'example.test', fileFromUrl: [{ src: 'https://example.test/a.txt', headers: { 'cache-control': 'private' } }] });
     assert.equal(response.fileFromUrl._id, 'stored-id');
     assert.equal(response.fileFromUrl.headers['cache-control'], 'private');
