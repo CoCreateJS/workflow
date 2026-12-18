@@ -9,18 +9,45 @@
     <main>
       <h1>CoCreate Workflow</h1>
       <p>
-        CoCreate Workflow loads a workflow record by ID, evaluates its AST
-        actions on the server, and merges the configured output fields into the
-        original workflow envelope.
+        CoCreate Workflow is a server-side service that resolves organization-scoped
+        workflow records by name and executes their AST through the shared server
+        Evaluate runtime.
       </p>
       <h2>Record structure</h2>
       <p>
-        Workflow records live in the <code>workflows</code> array and contain
-        an <code>_id</code>, a <code>name</code>, optional metadata, an
-        <code>actions</code> AST object, and an optional <code>data</code>
-        output mapping. Invocation fields are direct children of
-        <code>workflow</code>; the AST chooses which fields to read. Workflow records
-        do not require an API configuration ID.
+        Workflow records live in the <code>workflows</code> array and contain a
+        <code>name</code>, an <code>actions</code> AST object, and optional metadata,
+        including <code>enabled</code>. Workflow records do not require an API
+        configuration ID.
+      </p>
+      <h2>Server initialization</h2>
+      <pre><code>import Workflow from "@cocreate/workflow";
+
+Server.workflow = await Workflow.init(Server);</code></pre>
+      <p>
+        Workflow consumes the initialized server's <code>db</code>,
+        <code>evaluate</code>, and <code>send</code> services.
+      </p>
+      <h2>Execution</h2>
+      <pre><code>await Server.workflow.execute({
+  execute: "workflow.example",
+  organizationId,
+  host,
+  example: { input: "value" }
+});</code></pre>
+      <p>
+        Workflow passes the definition and original payload to
+        <code>server.evaluate</code>. When <code>payload.data</code> is defined,
+        it is copied to the named result property. Errors accumulate on the
+        original payload, which is returned and sent through <code>server.send</code>.
+        Internal callers can disable response delivery with
+        <code>{ send: false }</code>.
+      </p>
+      <h2>Client integration</h2>
+      <p>
+        Client applications use generic CoCreate Elements <code>data-key</code>
+        bindings and Send to submit workflow invocations. No Workflow-specific
+        client module is required.
       </p>
       <p>See the project README and <code>demo/workflow.json</code> for usage.</p>
     </main>
