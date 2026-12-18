@@ -7,8 +7,6 @@
  * (at your option) any later version.
  ********************************************************************************/
 
-import evaluate, { resolveExecution } from "@cocreate/evaluate";
-
 let server;
 
 const RESERVED_RESPONSE_KEYS = new Set([
@@ -46,7 +44,7 @@ async function executeWorkflow(payload = {}) {
 			throw new Error("CoCreate Workflow has not been initialized with a server.");
 		}
 
-		const executeParts = String(resolveExecution(payload) || "").split(".");
+		const executeParts = String(payload?.execute || "").split(".");
 		const workflowName = executeParts[0] === "workflow"
 			? executeParts[1]
 			: "";
@@ -94,7 +92,7 @@ async function executeWorkflow(payload = {}) {
 			throw new Error(`Workflow '${workflowName}' has no actions object.`);
 		}
 
-		await evaluate({ executeAST: workflowDefinition, payload });
+		await server.evaluate({ executeAST: workflowDefinition, payload });
 		if (payload.data !== undefined) payload[workflowName] = payload.data;
 		if (!payload.error?.length) payload.success = true;
 	} catch (error) {
@@ -138,7 +136,6 @@ async function init(Server) {
 		throw new Error("CoCreate Workflow requires Server.db.execute.");
 	}
 	server = Server;
-	evaluate.init(Server);
 	return API;
 }
 
