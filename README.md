@@ -53,7 +53,7 @@ Nested workflows can be composed through Evaluate's workflow service operator. T
 
 ## Client and HTTP invocation
 
-Workflow is a server-only module. Client applications use CoCreate Elements' generic `data-key` bindings and Send to construct and submit the same execution envelope. No Workflow-specific client module, attributes or action registration are required.
+Workflow is a server-only module. Client applications use CoCreate Elements' generic `data-prefix` bindings and Send to construct and submit the same execution envelope. No Workflow-specific client module, attributes or action registration are required.
 
 HTTP callers can submit the same payload through the server's authorized transport. Organization and host context must be established by the server.
 
